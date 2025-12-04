@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Моя первая Mini App</title>
+  
+  <!-- Это обязательно — подключаем скрипт Telegram -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 50px 20px;
+      margin: 0;
+      background: var(--tg-theme-bg-color, #ffffff);
+      color: var(--tg-theme-text-color, #000000);
+    }
+    h1 { font-size: 28px; margin-bottom: 30px; }
+    button {
+      background: var(--tg-theme-button-color, #2481cc);
+      color: var(--tg-theme-button-text-color, white);
+      border: none;
+      padding: 15px 30px;
+      font-size: 18px;
+      border-radius: 12px;
+      cursor: pointer;
+      margin: 10px;
+    }
+    button:hover { opacity: 0.9; }
+    .info { margin: 30px 0; font-size: 18px; }
+  </style>
+</head>
+<body>
+
+  <h1>Привет из Mini App! 👋</h1>
+  
+  <div class="info">
+    Ты зашёл как: <b><span id="username">загрузка...</span></b>
+  </div>
+
+  <button onclick="sayHello()">Сказать привет боту</button>
+  <button onclick="Telegram.WebApp.close()">Закрыть приложение</button>
+
+  <script>
+    // Говорим Telegram, что приложение готово
+    Telegram.WebApp.ready();
+    Telegram.WebApp.expand(); // растягиваем на весь экран
+
+    // Показываем имя пользователя (если есть)
+    const user = Telegram.WebApp.initDataUnsafe.user;
+    if (user && user.first_name) {
+      document.getElementById("username").innerText = 
+        user.first_name + (user.last_name ? " " + user.last_name : "") + "!";
+    } else {
+      document.getElementById("username").innerText = "Друг!";
+    }
+
+    // Функция, которая отправляет данные боту
+    function sayHello() {
+      const message = "Привет от пользователя " + (user?.first_name || "Аноним");
+      Telegram.WebApp.sendData(message);
+      alert("Сообщение отправлено боту!");
+    }
+  </script>
+</body>
+</html>
