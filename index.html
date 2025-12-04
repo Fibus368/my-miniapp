@@ -3,65 +3,107 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Моя первая Mini App</title>
-  
-  <!-- Это обязательно — подключаем скрипт Telegram -->
+  <title>Входной контроль</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      text-align: center;
-      padding: 50px 20px;
-      margin: 0;
-      background: var(--tg-theme-bg-color, #ffffff);
-      color: var(--tg-theme-text-color, #000000);
-    }
-    h1 { font-size: 28px; margin-bottom: 30px; }
-    button {
-      background: var(--tg-theme-button-color, #2481cc);
-      color: var(--tg-theme-button-text-color, white);
-      border: none;
-      padding: 15px 30px;
-      font-size: 18px;
-      border-radius: 12px;
-      cursor: pointer;
-      margin: 10px;
-    }
-    button:hover { opacity: 0.9; }
-    .info { margin: 30px 0; font-size: 18px; }
+    body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: var(--tg-theme-bg-color); color: var(--tg-theme-text-color); }
+    h1 { text-align: center; font-size: 26px; margin-bottom: 30px; }
+    .screen { display: none; text-align: center; }
+    .screen.active { display: block; }
+    button { background: var(--tg-theme-button-color); color: var(--tg-theme-button-text-color); border: none; padding: 14px 24px; margin: 10px; border-radius: 12px; font-size: 18px; min-width: 200px; }
+    input, textarea, select { width: 90%; padding: 12px; margin: 12px auto; display: block; border-radius: 8px; border: 1px solid #ccc; font-size: 16px; }
+    .big-btn { font-size: 20px; padding: 18px !important; }
   </style>
 </head>
 <body>
 
-  <h1>Привет из Mini App! 👋</h1>
-  
-  <div class="info">
-    Ты зашёл как: <b><span id="username">загрузка...</span></b>
+  <!-- Экран 1: Главная кнопка -->
+  <div id="screen-start" class="screen active">
+    <h1>Входной контроль сырья</h1>
+    <button class="big-btn" onclick="goToDecision()">Начать приёмку</button>
   </div>
 
-  <button onclick="sayHello()">Сказать привет боту</button>
-  <button onclick="Telegram.WebApp.close()">Закрыть приложение</button>
+  <!-- Экран 2: Выбор Принимаем / Не принимаем -->
+  <div id="screen-decision" class="screen">
+    <h1>Результат визуального осмотра</h1>
+    <button class="big-btn" onclick="setDecision('Принимаем')">Принимаем</button>
+    <button class="big-btn" style="background:#e74c3c" onclick="setDecision('Не принимаем')">Не принимаем</button>
+    <br><br>
+    <button onclick="goBack()">Назад</button>
+  </div>
+
+  <!-- Экран 3: Форма заполнения -->
+  <div id="screen-form" class="screen">
+    <h1>Результаты приёмки</h1>
+    <p><b>Решение:</b> <span id="decision-text"></span></p>
+
+    <input type="text" id="material" placeholder="Вид сырья" required />
+    <input type="date" id="prod-date" required />
+    <textarea id="comment" rows="4" placeholder="Комментарий (по желанию)"></textarea>
+
+    <br><br>
+    <button class="big-btn" onclick="sendResult()">Отправить в чат</button>
+    <br>
+    <button onclick="goBack()">Назад</button>
+  </div>
 
   <script>
-    // Говорим Telegram, что приложение готово
     Telegram.WebApp.ready();
-    Telegram.WebApp.expand(); // растягиваем на весь экран
+    Telegram.WebApp.expand();
 
-    // Показываем имя пользователя (если есть)
-    const user = Telegram.WebApp.initDataUnsafe.user;
-    if (user && user.first_name) {
-      document.getElementById("username").innerText = 
-        user.first_name + (user.last_name ? " " + user.last_name : "") + "!";
-    } else {
-      document.getElementById("username").innerText = "Друг!";
+    let decision = '';
+
+    function goToDecision() {
+      document.getElementById('screen-start').classList.remove('active');
+      document.getElementById('screen-decision').classList.add('active');
     }
 
-    // Функция, которая отправляет данные боту
-    function sayHello() {
-      const message = "Привет от пользователя " + (user?.first_name || "Аноним");
+    function setDecision(choice) {
+      decision = choice;
+      document.getElementById('decision-text').innerText = choice;
+      document.getElementById('decision-text').style.color = choice === 'Принимаем' ? 'green' : 'red';
+      document.getElementById('screen-decision').classList.remove('active');
+      document.getElementById('screen-form').classList.add('active');
+    }
+
+    function goBack() {
+      const screens = ['screen-start', 'screen-decision', 'screen-form'];
+      const current = document.querySelector('.screen.active');
+      const idx = Array.from(screens).indexOf(current.id);
+      if (idx > 0) {
+        current.classList.remove('active');
+        document.getElementById(screens[idx-1]).classList.add('active');
+      }
+    }
+
+    function sendResult() {
+      const material = document.getElementById('material').value.trim();
+      const date = document.getElementById('prod-date').value;
+      const comment = document.getElementById('comment').value.trim();
+
+      if (!material || !date) {
+        Telegram.WebApp.showAlert('Заполните вид сырья и дату производства!');
+        return;
+      }
+
+      const user = Telegram.WebApp.initDataUnsafe.user;
+      const name = user ? `${user.first_name}${user.last_name ? ' '+user.last_name : ''}` : 'Аноним';
+
+      const message = `
+Входной контроль сырья
+
+От: @${user?.username || 'нет юзернейма'} (${name})
+Решение: *${decision}*
+Вид сырья: ${material}
+Дата производства: ${date}
+Комментарий: ${comment || '—'}
+
+Время: ${new Date().toLocaleString('ru-RU')}
+      `.trim();
+
       Telegram.WebApp.sendData(message);
-      alert("Сообщение отправлено боту!");
+      Telegram.WebApp.showAlert('Результат отправлен в чат!');
+      setTimeout(() => Telegram.WebApp.close(), 1500);
     }
   </script>
 </body>
